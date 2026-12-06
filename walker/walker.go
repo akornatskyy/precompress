@@ -56,7 +56,11 @@ func (w *walker) Walk(paths []string, fn WalkFunc) error {
 						w.maxDepth {
 					return fs.SkipDir
 				}
-			} else {
+			} else if d.Type().IsRegular() {
+				if strings.HasSuffix(path, ".tmp") &&
+					strings.HasPrefix(d.Name(), "precompress-") {
+					return nil
+				}
 				for _, ext := range w.exclude {
 					if strings.HasSuffix(path, ext) {
 						return nil
@@ -91,6 +95,7 @@ func (w *walker) Walk(paths []string, fn WalkFunc) error {
 		})
 
 		if err != nil {
+			wg.Wait()
 			return err
 		}
 	}

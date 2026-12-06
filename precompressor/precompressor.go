@@ -67,7 +67,7 @@ func (p *Precompressor) Precompress(path string, fi fs.FileInfo) error {
 			}
 		}
 
-		if err = writeToFile(target_path, compressed.Bytes()); err != nil {
+		if err = writeToFile(target_path, compressed.Bytes(), fi.Mode().Perm()); err != nil {
 			return err
 		}
 	}
@@ -75,13 +75,13 @@ func (p *Precompressor) Precompress(path string, fi fs.FileInfo) error {
 	return nil
 }
 
-func writeToFile(path string, data []byte) error {
+func writeToFile(path string, data []byte, mode fs.FileMode) error {
 	f, err := os.CreateTemp(filepath.Dir(path), "precompress-*.tmp")
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(data)
-	err = errors.Join(err, f.Close())
+	err = errors.Join(err, f.Chmod(mode), f.Close())
 	if err == nil {
 		err = os.Rename(f.Name(), path)
 	}
